@@ -7,6 +7,7 @@
 
 int main (int argc, char** argv)
 {
+    swell::Licence::unlockForTesting();   // offline tools run without a licence file
     juce::ScopedJuceInitialiser_GUI gui;
     swell::ui::setPrefsFileForTesting (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("SwellBalanceSnapshotPrefs.settings"));
     swell::ui::saveTutorialDone (true);   // capture the plugin itself, not the first-run welcome card

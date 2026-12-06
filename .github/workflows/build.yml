@@ -1,0 +1,40 @@
+name: Build Swell Balance
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -A x64 -DSWELL_COPY_AFTER_BUILD=OFF -DSWELL_BUILD_TESTS=OFF
+      - name: Configure universal Mac
+        if: runner.os == 'macOS'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DSWELL_COPY_AFTER_BUILD=OFF -DSWELL_BUILD_TESTS=OFF
+      - run: cmake --build build --config Release --parallel 3
+      # The offline tests need local recordings: they run on the development Mac, not here.
+      - name: Package macOS bundles with executable permissions
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p package
+          cd build/SwellBalance_artefacts/Release
+          ditto -c -k --keepParent VST3 ../../../package/Swell-Balance-macOS-VST3.zip
+          ditto -c -k --keepParent AU ../../../package/Swell-Balance-macOS-AU.zip
+      - name: Package Windows binaries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path package -Force
+          Compress-Archive -Path 'build/SwellBalance_artefacts/Release/VST3/*.vst3' -DestinationPath 'package/Swell-Balance-Windows.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Swell-Balance-${{ runner.os }}
+          path: package/*.zip
+          if-no-files-found: error

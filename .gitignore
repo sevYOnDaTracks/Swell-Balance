@@ -11,3 +11,4 @@ test_output/
 host_report.txt
 preset_report.txt
 *.wav
+build-*/

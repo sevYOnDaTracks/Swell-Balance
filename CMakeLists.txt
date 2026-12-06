@@ -11,6 +11,25 @@ endif()
 
 add_subdirectory(third_party/JUCE)
 
+# Monocypher: Ed25519 check of Swell licence files (shared module Source/Licence).
+include(FetchContent)
+set(SWELL_LOCAL_MONOCYPHER "${CMAKE_CURRENT_SOURCE_DIR}/../Swell-Stereo-Spatial/build/_deps/monocypher-src")
+if(NOT DEFINED FETCHCONTENT_SOURCE_DIR_MONOCYPHER AND EXISTS "${SWELL_LOCAL_MONOCYPHER}/src/monocypher.c")
+    set(FETCHCONTENT_SOURCE_DIR_MONOCYPHER "${SWELL_LOCAL_MONOCYPHER}")
+endif()
+FetchContent_Declare(monocypher GIT_REPOSITORY https://github.com/LoupVaillant/Monocypher.git GIT_TAG 4.0.3 GIT_SHALLOW TRUE SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(monocypher)
+add_library(monocypher STATIC "${monocypher_SOURCE_DIR}/src/monocypher.c" "${monocypher_SOURCE_DIR}/src/optional/monocypher-ed25519.c")
+target_include_directories(monocypher PUBLIC "${monocypher_SOURCE_DIR}/src" "${monocypher_SOURCE_DIR}/src/optional")
+set_target_properties(monocypher PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+if(APPLE)
+    set(SWELL_FORMATS VST3 AU)
+else()
+    set(SWELL_FORMATS VST3)
+endif()
+option(SWELL_COPY_AFTER_BUILD "Copy the plugin to the system plug-in folders after building" ON)
+
 option(SWELL_BUILD_PLUGIN "Build the VST3/AU plugin" ON)
 option(SWELL_BUILD_TESTS  "Build offline / host tests" ON)
 
@@ -21,7 +40,7 @@ set(SWELL_DSP_SOURCES
 # processor + editor, compiled into the test tools that drive the real processor
 set(SWELL_APP_SOURCES
     Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/ui/Controls.cpp
-    Source/ui/SpectrumGraph.cpp Source/ui/PresetBrowser.cpp Source/ui/UiPrefs.cpp Source/ui/Tutorial.cpp Source/presets/FactoryPresets.cpp)
+    Source/ui/SpectrumGraph.cpp Source/ui/PresetBrowser.cpp Source/ui/UiPrefs.cpp Source/ui/Tutorial.cpp Source/presets/FactoryPresets.cpp Source/Licence/SwellLicence.cpp)
 
 #------------------------------------------------------------------ plugin
 if(SWELL_BUILD_PLUGIN)
@@ -35,7 +54,7 @@ if(SWELL_BUILD_PLUGIN)
         PLUGIN_CODE Sbln
         PRODUCT_NAME "Swell Balance"
         DESCRIPTION "Adaptive spectral balancer"
-        FORMATS VST3 AU
+        FORMATS ${SWELL_FORMATS}
         IS_SYNTH FALSE
         NEEDS_MIDI_INPUT FALSE
         NEEDS_MIDI_OUTPUT FALSE
@@ -43,7 +62,7 @@ if(SWELL_BUILD_PLUGIN)
         EDITOR_WANTS_KEYBOARD_FOCUS FALSE
         VST3_CATEGORIES Fx EQ Dynamics
         AU_MAIN_TYPE kAudioUnitType_Effect
-        COPY_PLUGIN_AFTER_BUILD TRUE)
+        COPY_PLUGIN_AFTER_BUILD ${SWELL_COPY_AFTER_BUILD})
 
     target_sources(SwellBalance PRIVATE
         ${SWELL_DSP_SOURCES}
@@ -54,7 +73,8 @@ if(SWELL_BUILD_PLUGIN)
         Source/ui/PresetBrowser.cpp
         Source/ui/UiPrefs.cpp
         Source/ui/Tutorial.cpp
-        Source/presets/FactoryPresets.cpp)
+        Source/presets/FactoryPresets.cpp
+        Source/Licence/SwellLicence.cpp)
 
     target_include_directories(SwellBalance PRIVATE Source)
 
@@ -67,7 +87,7 @@ if(SWELL_BUILD_PLUGIN)
     target_link_libraries(SwellBalance
         PRIVATE
             SwellBalanceAssets
-            juce::juce_audio_utils
+            monocypher juce::juce_cryptography juce::juce_audio_utils
             juce::juce_dsp
         PUBLIC
             juce::juce_recommended_config_flags
@@ -85,7 +105,7 @@ if(SWELL_BUILD_TESTS)
         juce::juce_audio_formats juce::juce_dsp
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
-  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/HostTest.cpp)
+  if(APPLE AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/HostTest.cpp)
     juce_add_console_app(SwellBalanceHostTest PRODUCT_NAME "SwellBalanceHostTest")
     target_sources(SwellBalanceHostTest PRIVATE tests/HostTest.cpp)
     target_compile_definitions(SwellBalanceHostTest PRIVATE
@@ -105,7 +125,7 @@ if(SWELL_BUILD_TESTS)
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
         JucePlugin_Name="Swell Balance" JucePlugin_VersionString="${PROJECT_VERSION}")
     target_link_libraries(SwellBalanceUISnapshot PRIVATE SwellBalanceAssets
-        juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp
+        monocypher juce::juce_cryptography juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp
         PUBLIC juce::juce_recommended_config_flags)
 
     juce_add_console_app(SwellBalancePresetTests PRODUCT_NAME "SwellBalancePresetTests")
@@ -115,7 +135,7 @@ if(SWELL_BUILD_TESTS)
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
         JucePlugin_Name="Swell Balance" JucePlugin_VersionString="${PROJECT_VERSION}")
     target_link_libraries(SwellBalancePresetTests PRIVATE SwellBalanceAssets
-        juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp
+        monocypher juce::juce_cryptography juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp
         PUBLIC juce::juce_recommended_config_flags)
   endif()
 endif()

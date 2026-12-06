@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "Licence/SwellLicence.h"
 #include "dsp/BalanceEngine.h"
 
 namespace ids
@@ -100,6 +101,9 @@ public:
     int editorWidth = 0;
 
 private:
+    // Swell licence (key, trial or pass); without it the plugin outputs silence.
+    juce::SharedResourcePointer<swell::Licence> licence;
+
     void timerCallback() override;
     void readParams (swell::EngineParams& p) const noexcept;
     juce::ValueTree captureParams();

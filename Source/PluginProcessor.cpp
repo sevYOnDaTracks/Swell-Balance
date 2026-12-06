@@ -187,6 +187,7 @@ void SwellBalanceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
     if (n == 0) return;
+    if (! licence->isUnlocked()) { buffer.clear(); return; }   // no valid licence: silence
 
     auto mainBus = getBusBuffer (buffer, true, 0);
     const int nCh = juce::jmin (mainBus.getNumChannels(), swell::kMaxChannels);
@@ -400,6 +401,6 @@ bool SwellBalanceProcessor::loadUserPreset (const juce::File& file)
 }
 
 //==============================================================================
-juce::AudioProcessorEditor* SwellBalanceProcessor::createEditor() { return new SwellBalanceEditor (*this); }
+juce::AudioProcessorEditor* SwellBalanceProcessor::createEditor() { return swell::LicenceGuard::attach (new SwellBalanceEditor (*this)); }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new SwellBalanceProcessor(); }

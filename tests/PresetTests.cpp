@@ -782,6 +782,7 @@ int runTutorial (const File& reportFile, const File& music, const File& outDir)
 
 int main (int argc, char** argv)
 {
+    swell::Licence::unlockForTesting();   // offline tools run without a licence file
     ScopedJuceInitialiser_GUI gui;
     // never read or write the user's real interface preferences
     const auto prefs = File::getSpecialLocation (File::tempDirectory).getChildFile ("SwellBalanceTestPrefs.settings");
