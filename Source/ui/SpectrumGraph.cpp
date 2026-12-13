@@ -245,7 +245,7 @@ void SpectrumGraph::paint (Graphics& g)
     else if (drag.t == Target::rangeLo || drag.t == Target::rangeHi || hover.t == Target::rangeLo || hover.t == Target::rangeHi)
     {
         const bool lo = drag.t == Target::rangeLo || (drag.t == Target::none && hover.t == Target::rangeLo);
-        drawTooltip (g, { lo ? xLo : xHi, a.getY() + 18.0f }, String (lo ? "Range low" : "Range high") + String::fromUTF8 ("  \xc2\xb7  ")
+        drawTooltip (g, { lo ? xLo : xHi, a.getY() + 18.0f }, (lo ? swell::tr ("Range low", "Plage basse", "Rango bajo") : swell::tr ("Range high", "Plage haute", "Rango alto")) + String::fromUTF8 ("  \xc2\xb7  ")
                                                               + hzString (lo ? rangeLo->value : rangeHi->value),
                      theme::text);
     }

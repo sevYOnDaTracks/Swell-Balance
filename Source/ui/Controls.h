@@ -3,6 +3,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "../SwellLang.h"
 
 namespace theme
 {
@@ -173,7 +174,7 @@ private:
 class ZoomButton final : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    ZoomButton() { setTooltip (juce::String::fromUTF8 ("Taille de l’interface")); }
+    ZoomButton() { setTooltip (swell::tr ("Interface size", "Taille de l’interface", "Tamaño de la interfaz")); }
     std::function<void()> onClick;
     bool menuOpen = false;
     void paint (juce::Graphics&) override;
@@ -187,7 +188,7 @@ public:
 class GearButton final : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    GearButton() { setTooltip ("Settings"); }
+    GearButton() { setTooltip (swell::tr ("Settings", "Réglages", "Ajustes")); }
     std::function<void()> onClick;
     bool menuOpen = false;
     void paint (juce::Graphics&) override;
@@ -231,7 +232,7 @@ protected:
 class MoreButton final : public RoundButton   // "•••": advanced controls
 {
 public:
-    MoreButton() { setTooltip ("Advanced controls"); setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    MoreButton() { setTooltip (swell::tr ("Advanced controls", "Réglages avancés", "Controles avanzados")); setMouseCursor (juce::MouseCursor::PointingHandCursor); }
     bool active = false;
     void paint (juce::Graphics&) override;
 };
@@ -269,7 +270,8 @@ class ChevronButton final : public juce::Component, public juce::SettableTooltip
 public:
     explicit ChevronButton (bool pointsRight) : right (pointsRight)
     {
-        setTooltip (right ? "Next preset" : "Previous preset");
+        setTooltip (right ? swell::tr ("Next preset", "Preset suivant", "Preset siguiente")
+                          : swell::tr ("Previous preset", "Preset précédent", "Preset anterior"));
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
     }
     std::function<void()> onClick;

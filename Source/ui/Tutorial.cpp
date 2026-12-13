@@ -51,6 +51,7 @@ public:
     Bubble()
     {
         for (auto* b : { &back, &next, &quit }) addAndMakeVisible (*b);
+        back.setComponentID ("Back"); next.setComponentID ("Next"); quit.setComponentID ("Quit");
         next.selected = true;   // primary action
     }
 
@@ -59,7 +60,8 @@ public:
         progress = String (index + 1) + "/" + String (count);
         title = t; body = b; tip = tp;
         back.setVisible (index > 0);
-        next.setText (index == count - 1 ? "Finish" : "Next");
+        next.setText (index == count - 1 ? swell::tr ("Finish", "Terminer", "Terminar") : swell::tr ("Next", "Suivant", "Siguiente"));
+        next.setComponentID (index == count - 1 ? "Finish" : "Next");
         setSize (kBubbleW, preferredHeight());
         repaint();
     }
@@ -101,13 +103,15 @@ public:
     void resized() override
     {
         auto row = getLocalBounds().reduced (kPad).removeFromBottom (kButtonH);
-        back.setBounds (row.removeFromLeft (62));
-        next.setBounds (row.removeFromRight (70));
+        back.setBounds (row.removeFromLeft (72));
+        next.setBounds (row.removeFromRight (86));
         row.removeFromRight (6);
-        quit.setBounds (row.removeFromRight (56));
+        quit.setBounds (row.removeFromRight (72));
     }
 
-    TextPill back { "Back" }, next { "Next" }, quit { "Quit" };
+    // displayed text is translated; the component ID keeps the English key (findButton)
+    TextPill back { swell::tr ("Back", "Retour", "Atrás") }, next { swell::tr ("Next", "Suivant", "Siguiente") },
+             quit { swell::tr ("Quit", "Quitter", "Salir") };
 
 private:
     String progress, title, body, tip;
@@ -120,6 +124,7 @@ public:
     Card()
     {
         for (auto* b : { &start, &skip }) addAndMakeVisible (*b);
+        start.setComponentID ("Start"); skip.setComponentID ("Skip");
         start.selected = true;
         setSize (360, 132);
     }
@@ -130,21 +135,23 @@ public:
         auto area = getLocalBounds().reduced (18).toFloat();
         g.setFont (theme::font (16.0f, true));
         g.setColour (theme::text);
-        g.drawText ("Welcome to Swell Balance.", area.removeFromTop (22.0f), Justification::centredLeft);
+        g.drawText (swell::tr ("Welcome to Swell Balance.", "Bienvenue dans Swell Balance.", "Bienvenido a Swell Balance."), area.removeFromTop (22.0f), Justification::centredLeft);
         area.removeFromTop (4.0f);
-        drawLayout (g, "Learn how to balance your first track in four steps.", bodyFont(), theme::textDim.brighter (0.3f),
+        drawLayout (g, swell::tr ("Learn how to balance your first track in four steps.",
+                                  "Apprends à équilibrer ta première piste en quatre étapes.",
+                                  "Aprende a equilibrar tu primera pista en cuatro pasos."), bodyFont(), theme::textDim.brighter (0.3f),
                     area.removeFromTop (40.0f));
     }
 
     void resized() override
     {
         auto row = getLocalBounds().reduced (18).removeFromBottom (kButtonH);
-        start.setBounds (row.removeFromRight (78));
+        start.setBounds (row.removeFromRight (92));
         row.removeFromRight (6);
-        skip.setBounds (row.removeFromRight (62));
+        skip.setBounds (row.removeFromRight (70));
     }
 
-    TextPill start { "Start" }, skip { "Skip" };
+    TextPill start { swell::tr ("Start", "Commencer", "Empezar") }, skip { swell::tr ("Skip", "Passer", "Omitir") };
 };
 
 //==============================================================================
@@ -312,6 +319,6 @@ String TutorialOverlay::getBubbleText() const { return bubble->isVisible() ? bub
 TextPill* TutorialOverlay::findButton (const String& label)
 {
     for (auto* b : { &bubble->back, &bubble->next, &bubble->quit, &card->start, &card->skip })
-        if (b->getText() == label && b->isShowing()) return b;
+        if (b->getComponentID() == label && b->isShowing()) return b;   // English key, whatever the language
     return nullptr;
 }

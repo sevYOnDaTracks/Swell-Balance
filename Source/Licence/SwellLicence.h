@@ -55,6 +55,11 @@ public:
     static juce::String machineName();
     static juce::File licenceFile();
     static juce::String normaliseKey (const juce::String& raw);  // vide si le format est mauvais
+    // Clé déposée par l'app Swell Audio pour chaque plugin acheté : « Licences/<produit>.key ».
+    static juce::File appKeyFile();
+    // Clé de l'app à essayer automatiquement, une seule fois par processus ; vide si déjà activé,
+    // déjà essayé, absente ou mal formée.
+    juce::String takeAppKey();
 
     // Tests et outils hors ligne (rendu audio, captures) : débloque sans fichier.
     static void unlockForTesting() noexcept { testUnlock.store (true); }
@@ -73,7 +78,7 @@ private:
 
     mutable juce::CriticalSection lock;
     Info current;
-    std::atomic<bool> unlocked { false }, busy { false };
+    std::atomic<bool> unlocked { false }, busy { false }, appKeyTried { false };
     std::atomic<juce::int64> expiryMs { 0 }, latestSeenMs { 0 };
     static inline std::atomic<bool> testUnlock { false };
     juce::ThreadPool pool { juce::ThreadPoolOptions().withNumberOfThreads (1).withThreadName ("Swell licence") };
@@ -100,6 +105,7 @@ private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void timerCallback() override { changeListenerCallback (nullptr); } // un essai peut finir pendant la session
     void submit();
+    void tryAppKey();  // activation automatique avec la clé déposée par l'app Swell Audio
     juce::Rectangle<int> cardBounds() const;
 
     juce::SharedResourcePointer<Licence> licence;

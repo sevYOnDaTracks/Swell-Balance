@@ -20,16 +20,16 @@ BalanceContent::BalanceContent (SwellBalanceProcessor& p)
     : proc (p),
       graph (p),
       amountKnob (P (p, ids::amount), "AMOUNT", ArcKnob::Style::big),
-      attackKnob (P (p, ids::attack), "ATTACK", ArcKnob::Style::small),
+      attackKnob (P (p, ids::attack), swell::tr ("ATTACK", "ATTAQUE", "ATAQUE"), ArcKnob::Style::small),
       releaseKnob (P (p, ids::release), "RELEASE", ArcKnob::Style::small),
       mixKnob (P (p, ids::mix), "MIX", ArcKnob::Style::small),
       powerButton (P (p, ids::bypass)),
       squashBox (P (p, ids::squash)),
       calBox (P (p, ids::squashCal)),
-      scToggle (P (p, ids::sidechain), "External sidechain", theme::accent),
-      listenSeg (P (p, ids::listen), { "Off", "Detector", "Delta" }, Colour (0xfff5c242)),
-      qualitySeg (P (p, ids::quality), { "Low Latency", "Normal", "High" }, theme::text),
-      stereoSeg (P (p, ids::stereo), { "Linked", "Independent" }, theme::text),
+      scToggle (P (p, ids::sidechain), swell::tr ("External sidechain", "Sidechain externe", "Sidechain externo"), theme::accent),
+      listenSeg (P (p, ids::listen), listenLabels(), Colour (0xfff5c242)),
+      qualitySeg (P (p, ids::quality), qualityLabels(), theme::text),
+      stereoSeg (P (p, ids::stereo), stereoLabels(), theme::text),
       wetTrimBox (P (p, ids::wetTrim)),
       outputBox (P (p, ids::output)),
       browser (p)
@@ -173,9 +173,9 @@ void BalanceContent::paintAdvanced (Graphics& g)
     };
     g.setColour (theme::text);
     g.setFont (theme::labelFont (13.0f));
-    g.drawText ("ADVANCED", 20, 14, 200, 18, Justification::centredLeft);
+    g.drawText (swell::tr ("ADVANCED", "AVANCÉ", "AVANZADO"), 20, 14, 200, 18, Justification::centredLeft);
 
-    label ("BANDS", 20, 46);
+    label (swell::tr ("BANDS", "BANDES", "BANDAS"), 20, 46);
     for (int r = 0; r < swell::kNumRegions; ++r)
     {
         const int x = kStripX + r * kStripW;
@@ -192,20 +192,25 @@ void BalanceContent::paintAdvanced (Graphics& g)
     g.drawVerticalLine (734, 142.0f, 220.0f);
 
     label ("SQUASH", 20, 142);
-    label ("SQUASH CAL", 112, 142);
-    label ("DETECTOR", 248, 142);
-    label ("LISTEN", 424, 142);
+    label (swell::tr ("SQUASH CAL", "CAL. SQUASH", "CAL. SQUASH"), 112, 142, 112);
+    label (swell::tr ("DETECTOR", "DÉTECTEUR", "DETECTOR"), 248, 142);
+    label (swell::tr ("LISTEN", "ÉCOUTE", "ESCUCHA"), 424, 142);
     label ("A / B", 754, 142);
     const bool noSc = proc.apvts.getRawParameterValue (ids::sidechain)->load() > 0.5f && ! proc.isSidechainConnected();
     g.setColour (noSc ? Colour (0xfff5c242) : theme::textFaint);
     g.setFont (theme::font (12.0f));
-    g.drawText (noSc ? "No sidechain input: the main input is analysed" : "Delta = output minus input, time-aligned",
+    g.drawText (noSc ? swell::tr ("No sidechain input: the main input is analysed",
+                                  "Pas d'entrée sidechain : c'est l'entrée principale qui est analysée",
+                                  "Sin entrada de sidechain: se analiza la entrada principal")
+                     : swell::tr ("Delta = output minus input, time-aligned",
+                                  "Delta = sortie moins entrée, alignées dans le temps",
+                                  "Delta = salida menos entrada, alineadas en el tiempo"),
                 248, 200, 470, 16, Justification::centredLeft);
 
-    label ("QUALITY", 20, 248);
-    label ("STEREO", 290, 248);
-    label ("WET TRIM", 490, 248);
-    label ("OUTPUT", 600, 248);
+    label (swell::tr ("QUALITY", "QUALITÉ", "CALIDAD"), 20, 248);
+    label (swell::tr ("STEREO", "STÉRÉO", "ESTÉREO"), 290, 248);
+    label ("WET TRIM", 490, 248, 104);
+    label (swell::tr ("OUTPUT", "SORTIE", "SALIDA"), 600, 248);
 }
 
 void BalanceContent::layoutAdvanced()
@@ -287,15 +292,18 @@ void BalanceContent::stepPreset (int delta)
 
 void BalanceContent::savePresetDialog()
 {
-    saveWindow = std::make_unique<AlertWindow> ("Save preset", "Name of the preset", MessageBoxIconType::NoIcon, this);
-    saveWindow->addTextEditor ("name", proc.getPresetName() == "Init" ? "My preset" : proc.getPresetName());
-    saveWindow->addButton ("Save", 1, KeyPress (KeyPress::returnKey));
-    saveWindow->addButton ("Cancel", 0, KeyPress (KeyPress::escapeKey));
+    saveWindow = std::make_unique<AlertWindow> (swell::tr ("Save preset", "Enregistrer le preset", "Guardar preset"),
+                                                swell::tr ("Name of the preset", "Nom du preset", "Nombre del preset"),
+                                                MessageBoxIconType::NoIcon, this);
+    saveWindow->addTextEditor ("name", proc.getPresetName() == "Init" ? swell::tr ("My preset", "Mon preset", "Mi preset") : proc.getPresetName());
+    saveWindow->addButton (swell::tr ("Save", "Enregistrer", "Guardar"), 1, KeyPress (KeyPress::returnKey));
+    saveWindow->addButton (swell::tr ("Cancel", "Annuler", "Cancelar"), 0, KeyPress (KeyPress::escapeKey));
     saveWindow->enterModalState (true, ModalCallbackFunction::create ([this] (int result)
     {
         if (result == 1 && saveWindow != nullptr)
             if (! proc.saveUserPreset (saveWindow->getTextEditorContents ("name")))
-                AlertWindow::showMessageBoxAsync (MessageBoxIconType::WarningIcon, "Swell Balance", "The preset could not be saved.");
+                AlertWindow::showMessageBoxAsync (MessageBoxIconType::WarningIcon, "Swell Balance",
+                                                 swell::tr ("The preset could not be saved.", "Impossible d'enregistrer le preset.", "No se pudo guardar el preset."));
         saveWindow.reset();
         if (browser.isVisible()) browser.refresh();
         timerCallback();
@@ -318,17 +326,25 @@ void BalanceContent::setupTutorial()
 
     Step amount;
     amount.title = "Amount";
-    amount.body = "Start playback of a vocal or an instrument in your DAW. Turn Amount down to zero, then bring it up slowly to hear the balancing.";
+    amount.body = swell::tr ("Start playback of a vocal or an instrument in your DAW. Turn Amount down to zero, then bring it up slowly to hear the balancing.",
+                             "Lance la lecture d'une voix ou d'un instrument dans ton DAW. Baisse Amount à zéro, puis remonte-le doucement pour entendre l'équilibrage.",
+                             "Reproduce una voz o un instrumento en tu DAW. Baja Amount a cero y luego súbelo despacio para oír el equilibrado.");
     amount.highlights = [this] { return HL { { amountKnob.getBounds().toFloat() } }; };
     amount.anchor = [this] { return amountKnob.getBounds(); };
     amount.side = Side::right;   // keeps the graph visible
     steps.push_back (amount);
 
     Step bands;
-    bands.title = "The four bands";
-    bands.body = "Drag point 2 up or down to lean the low mids, or sideways to move it. "
-                 "Make a small change and listen to how the body of the voice changes.";
-    bands.tip = [] { return String::fromUTF8 ("Double-click a point to reset it. Exact values are in the \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2 panel."); };
+    bands.title = swell::tr ("The four bands", "Les quatre bandes", "Las cuatro bandas");
+    bands.body = swell::tr ("Drag point 2 up or down to lean the low mids, or sideways to move it. "
+                            "Make a small change and listen to how the body of the voice changes.",
+                            "Glisse le point 2 vers le haut ou le bas pour pencher les bas-médiums, ou sur le côté pour le déplacer. "
+                            "Fais un petit changement et écoute comment le corps de la voix évolue.",
+                            "Arrastra el punto 2 hacia arriba o abajo para inclinar los medios graves, o hacia los lados para moverlo. "
+                            "Haz un cambio pequeño y escucha cómo cambia el cuerpo de la voz.");
+    bands.tip = [] { return swell::tr ("Double-click a point to reset it. Exact values are in the \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2 panel.",
+                                       "Double-clique sur un point pour le réinitialiser. Les valeurs exactes sont dans le panneau \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2.",
+                                       "Haz doble clic en un punto para restablecerlo. Los valores exactos están en el panel \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2."); };
     auto nodeArea = [this]
     {
         const auto c = graph.getBounds().getPosition().toFloat() + graph.getNodeCentre (1);
@@ -340,9 +356,13 @@ void BalanceContent::setupTutorial()
     steps.push_back (bands);
 
     Step delta;
-    delta.title = "Delta listening";
-    delta.body = String::fromUTF8 ("Open the \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2 panel and turn on Delta to hear the difference between the processed signal and the input. "
-                                   "Go back to Off to hear the full voice again.");
+    delta.title = swell::tr ("Delta listening", "Écoute Delta", "Escucha Delta");
+    delta.body = swell::tr ("Open the \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2 panel and turn on Delta to hear the difference between the processed signal and the input. "
+                            "Go back to Off to hear the full voice again.",
+                            "Ouvre le panneau \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2 et active Delta pour entendre la différence entre le signal traité et l'entrée. "
+                            "Reviens sur Off pour réentendre la voix entière.",
+                            "Abre el panel \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2 y activa Delta para oír la diferencia entre la señal procesada y la entrada. "
+                            "Vuelve a Off para oír de nuevo la voz completa.");
     delta.highlights = [this]
     {
         if (! advanced.isVisible()) return HL { { moreButton.getBounds().toFloat(), true } };
@@ -354,9 +374,13 @@ void BalanceContent::setupTutorial()
 
     Step presets;
     presets.title = "Presets";
-    presets.body = "Open the bank and pick a starting point for your track.";
+    presets.body = swell::tr ("Open the bank and pick a starting point for your track.",
+                              "Ouvre la banque et choisis un point de départ pour ta piste.",
+                              "Abre el banco y elige un punto de partida para tu pista.");
     presets.tip = [] { return swell::presets::search ("SM7B").empty() ? String()
-                                                                      : String ("Type SM7B in the search to find the settings made for this mic."); };
+                                                                      : swell::tr ("Type SM7B in the search to find the settings made for this mic.",
+                                                                                   "Tape SM7B dans la recherche pour trouver les réglages faits pour ce micro.",
+                                                                                   "Escribe SM7B en la búsqueda para encontrar los ajustes hechos para este micro."); };
     presets.highlights = [this] { return HL { { presetName.getBounds().toFloat() } }; };
     presets.anchor = [this] { return presetName.getBounds(); };
     presets.dockArea = [this]
@@ -538,7 +562,7 @@ PopupMenu SwellBalanceEditor::buildGearMenu() const
     PopupMenu m;
     m.setLookAndFeel (const_cast<SwellLookAndFeel*> (&lnf));
     m.addSectionHeader ("Swell Balance v" JucePlugin_VersionString);
-    m.addItem (PopupMenu::Item ("Replay tutorial").setID (1));
+    m.addItem (PopupMenu::Item (swell::tr ("Replay tutorial", "Revoir le tutoriel", "Repetir el tutorial")).setID (1));
     m.addSeparator();
     PopupMenu size = buildZoomMenu();   // same levels, ticks and screen limits as the zoom button
     PopupMenu sub;
@@ -549,7 +573,7 @@ PopupMenu SwellBalanceEditor::buildGearMenu() const
         item.itemID += kGearZoomBase;
         sub.addItem (item);
     }
-    m.addSubMenu ("Interface size", sub);
+    m.addSubMenu (swell::tr ("Interface size", "Taille de l\xe2\x80\x99interface", "Tamaño de la interfaz"), sub);
     return m;
 }
 

@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(SwellBalance VERSION 0.1.0 LANGUAGES C CXX)
+# Runtime MSVC statique : le plugin ne dépend pas de VCRUNTIME140.dll / MSVCP140.dll chez le client.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+project(SwellBalance VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -93,6 +96,11 @@ if(SWELL_BUILD_PLUGIN)
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+
+    # Textes de l'interface en UTF-8 (anglais, français, espagnol : Source/SwellLang.h)
+    if(MSVC)
+        target_compile_options(SwellBalance PRIVATE /utf-8)
+    endif()
 endif()
 
 #------------------------------------------------------------------ tests
@@ -137,5 +145,10 @@ if(SWELL_BUILD_TESTS)
     target_link_libraries(SwellBalancePresetTests PRIVATE SwellBalanceAssets
         monocypher juce::juce_cryptography juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp
         PUBLIC juce::juce_recommended_config_flags)
+
+    if(MSVC)
+        target_compile_options(SwellBalanceUISnapshot PRIVATE /utf-8)
+        target_compile_options(SwellBalancePresetTests PRIVATE /utf-8)
+    endif()
   endif()
 endif()

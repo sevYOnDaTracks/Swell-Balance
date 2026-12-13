@@ -20,7 +20,9 @@ constexpr int kListX = 12, kListY = 52, kListW = 440, kRowH = 30;
 
 PresetBrowser::PresetBrowser (SwellBalanceProcessor& p) : proc (p)
 {
-    searchBox.setTextToShowWhenEmpty ("Search: SM7B, 808, harsh, boxy...", theme::textFaint);
+    searchBox.setTextToShowWhenEmpty (swell::tr ("Search: SM7B, 808, harsh, boxy...",
+                                                 "Rechercher : SM7B, 808, harsh, boxy...",
+                                                 "Buscar: SM7B, 808, harsh, boxy..."), theme::textFaint);
     searchBox.setFont (theme::font (14.0f));
     searchBox.setColour (TextEditor::backgroundColourId, theme::well);
     searchBox.setColour (TextEditor::textColourId, theme::text);
@@ -31,13 +33,14 @@ PresetBrowser::PresetBrowser (SwellBalanceProcessor& p) : proc (p)
     searchBox.addListener (this);
     addAndMakeVisible (searchBox);
 
-    StringArray cats { "All" };
+    // chips show translated labels; the category keys stay in English ("" = all)
+    StringArray cats { String() };
     cats.addArray (swell::presets::categories());
     cats.add ("User");
     for (auto& c : cats)
     {
-        auto* chip = chips.add (new TextPill (c));
-        chip->onClick = [this, c] { selectCategory (c == "All" ? String() : c); };
+        auto* chip = chips.add (new TextPill (c.isEmpty() ? swell::tr ("All", "Tous", "Todos") : swell::presets::categoryLabel (c)));
+        chip->onClick = [this, c] { selectCategory (c); };
         addAndMakeVisible (chip);
     }
 
@@ -100,8 +103,12 @@ void PresetBrowser::rebuild()
         {
             const auto name = f.getFileNameWithoutExtension();
             bool ok = true;
-            for (auto& t : tokens) ok = ok && (name.toLowerCase().contains (t) || String ("user").contains (t));
-            if (ok) entries.push_back ({ true, -1, f, name, "User", "Preset utilisateur, enregistré dans " + proc.getUserPresetFolder().getFullPathName() + ".", {} });
+            const auto userLabel = swell::presets::categoryLabel ("User").toLowerCase();
+            for (auto& t : tokens) ok = ok && (name.toLowerCase().contains (t) || String ("user").contains (t) || userLabel.contains (t));
+            if (ok) entries.push_back ({ true, -1, f, name, "User",
+                                         swell::tr ("User preset, saved in {folder}.", "Preset utilisateur, enregistré dans {folder}.",
+                                                    "Preset de usuario, guardado en {folder}.")
+                                             .replace ("{folder}", proc.getUserPresetFolder().getFullPathName()), {} });
         }
     }
 
@@ -145,7 +152,7 @@ void PresetBrowser::paintListBoxItem (int row, Graphics& g, int w, int h, bool s
     g.drawText (e.name, 28, 0, w - 140, h, Justification::centredLeft, true);
     g.setColour (theme::textFaint);
     g.setFont (theme::font (11.5f));
-    g.drawText (e.category, w - 118, 0, 106, h, Justification::centredRight);
+    g.drawFittedText (swell::presets::categoryLabel (e.category), w - 118, 0, 106, h, Justification::centredRight, 1);
 }
 
 void PresetBrowser::listBoxItemClicked (int row, const MouseEvent&) { loadEntry (row); }
@@ -190,7 +197,7 @@ void PresetBrowser::paint (Graphics& g)
         const auto col = kCategoryColour (e.category);
         g.setColour (col);
         g.setFont (theme::font (11.5f, true));
-        g.drawText (e.category.toUpperCase(), area.removeFromTop (16), Justification::centredLeft);
+        g.drawText (swell::presets::categoryLabel (e.category).toUpperCase(), area.removeFromTop (16), Justification::centredLeft);
         g.setColour (theme::text);
         g.setFont (theme::font (22.0f, true));
         g.drawText (e.name, area.removeFromTop (34), Justification::centredLeft, true);
@@ -212,40 +219,55 @@ void PresetBrowser::paint (Graphics& g)
             tl.draw (g, area.removeFromTop (hgt).toFloat());
             area.removeFromTop (16);
         };
-        para ("WHEN TO USE IT", e.description, theme::text);
-        para ("LISTEN FOR (BYPASS A/B)", e.listen, theme::text.withAlpha (0.78f));
+        para (swell::tr ("WHEN TO USE IT", "QUAND L'UTILISER", "CUÁNDO USARLO"), e.description, theme::text);
+        para (swell::tr ("LISTEN FOR (BYPASS A/B)", "À ÉCOUTER (A/B AVEC BYPASS)", "QUÉ ESCUCHAR (A/B CON BYPASS)"), e.listen, theme::text.withAlpha (0.78f));
         detailTextBottom = area.getY() - 16;
     }
     else
     {
         g.setColour (theme::textDim);
         g.setFont (theme::font (14.0f));
-        g.drawFittedText (entries.empty() ? "No preset matches this search." : "Click a preset to load it. Arrow keys browse, Return or Esc closes.",
+        g.drawFittedText (entries.empty() ? swell::tr ("No preset matches this search.", "Aucun preset ne correspond à cette recherche.",
+                                                       "Ningún preset coincide con esta búsqueda.")
+                                          : swell::tr ("Click a preset to load it. Arrow keys browse, Return or Esc closes.",
+                                                       "Clique sur un preset pour le charger. Les flèches parcourent la liste, Entrée ou Échap ferme.",
+                                                       "Haz clic en un preset para cargarlo. Las flechas recorren la lista, Intro o Esc cierra."),
                           area, Justification::topLeft, 4);
         detailTextBottom = area.getY() + 40;
     }
 
     g.setColour (theme::textFaint);
     g.setFont (theme::font (11.5f));
-    g.drawText (String ((int) entries.size()) + " preset" + (entries.size() == 1 ? "" : "s"),
+    g.drawText (String ((int) entries.size()) + " preset" + (entries.size() == 1 ? "" : "s"),   // same word in EN / FR / ES
                 kListX, getHeight() - 30, kListW, 18, Justification::centredLeft);
 }
 
 void PresetBrowser::resized()
 {
     searchBox.setBounds (12, 10, 300, 32);
-    const int widths[] { 42, 62, 86, 58, 106, 70, 68, 52 };
-    int x = 322;
+    // chip widths follow their (translated) labels; squeezed together if the row would overflow
+    const auto chipFont = theme::font (13.0f, true);
+    std::vector<int> widths;
+    int total = 0;
+    for (auto* chip : chips)
+    {
+        widths.push_back (jmax (42, GlyphArrangement::getStringWidthInt (chipFont, chip->getText()) + 20));
+        total += widths.back();
+    }
+    const int x0 = 322, gap = 6, avail = getWidth() - 12 - x0 - gap * jmax (0, chips.size() - 1);
+    const float squeeze = total > avail ? (float) avail / (float) total : 1.0f;
+    int x = x0;
     for (int i = 0; i < chips.size(); ++i)
     {
-        chips[i]->setBounds (x, 12, widths[jmin (i, 7)], 28);
-        x += widths[jmin (i, 7)] + 6;
+        const int w = (int) std::floor ((float) widths[(size_t) i] * squeeze);
+        chips[i]->setBounds (x, 12, w, 28);
+        x += w + gap;
     }
     list.setBounds (kListX, kListY, kListW, getHeight() - kListY - 38);
 
     const int bx = kListX + kListW + 16, by = kListY + 432;
     initButton.setBounds (bx, by, 70, 30);
-    saveButton.setBounds (bx + 78, by, 80, 30);
-    folderButton.setBounds (bx + 166, by, 80, 30);
+    saveButton.setBounds (bx + 78, by, 116, 30);
+    folderButton.setBounds (bx + 202, by, 90, 30);
     closeButton.setBounds (getWidth() - 12 - 84, by, 84, 30);
 }

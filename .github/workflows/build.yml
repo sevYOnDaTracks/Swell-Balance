@@ -19,6 +19,21 @@ jobs:
         if: runner.os == 'macOS'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DSWELL_COPY_AFTER_BUILD=OFF -DSWELL_BUILD_TESTS=OFF
       - run: cmake --build build --config Release --parallel 3
+      - name: Vérifier le runtime MSVC statique
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1
+          $bins = @(Get-ChildItem build -Recurse -File -Filter *.vst3 | Where-Object { $_.Directory.Name -eq 'x86_64-win' })
+          if ($bins.Count -eq 0) { throw "Aucun binaire VST3 trouvé" }
+          $bad = $false
+          foreach ($b in $bins) {
+            $deps = & $dumpbin.FullName /dependents $b.FullName | Out-String
+            Write-Host $deps
+            if ($deps -match '(?i)(vcruntime|msvcp|api-ms-win-crt)') { Write-Host "::error::$($b.Name) dépend du runtime Visual C++"; $bad = $true }
+          }
+          if ($bad) { exit 1 }
       # The offline tests need local recordings: they run on the development Mac, not here.
       - name: Package macOS bundles with executable permissions
         if: runner.os == 'macOS'
