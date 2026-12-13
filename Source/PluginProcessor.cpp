@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "presets/FactoryPresets.h"
+#include "SwellLang.h"
 
 namespace
 {
@@ -60,7 +61,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SwellBalanceProcessor::creat
 
     layout.add (makeFloat (ids::amount, "Amount", Range (0.0f, 10.0f, 0.01f), 5.0f,
                            [] (float v, int) { return juce::String (v, 1); }));
-    layout.add (makeFloat (ids::attack, "Attack", Range (0.0f, 10.0f, 0.01f), 5.0f,
+    layout.add (makeFloat (ids::attack, swell::tr ("Attack", "Attaque", "Ataque"), Range (0.0f, 10.0f, 0.01f), 5.0f,
                            [] (float v, int) { return juce::String (v, 1) + "  " + juce::String (juce::roundToInt (swell::mapping::attackMs (v))) + " ms"; }));
     layout.add (makeFloat (ids::release, "Release", Range (0.0f, 10.0f, 0.01f), 3.0f,
                            [] (float v, int)
@@ -70,32 +71,32 @@ juce::AudioProcessorValueTreeState::ParameterLayout SwellBalanceProcessor::creat
                            }));
     layout.add (makeFloat (ids::squash, "Squash", Range (0.0f, 10.0f, 0.01f), 0.0f,
                            [] (float v, int) { return juce::String (v, 1); }));
-    layout.add (makeFloat (ids::squashCal, "Squash Cal", Range (-12.0f, 12.0f, 0.1f), 0.0f, dbText, "dB"));
+    layout.add (makeFloat (ids::squashCal, swell::tr ("Squash Cal", "Calibrage Squash", "Calibración Squash"), Range (-12.0f, 12.0f, 0.1f), 0.0f, dbText, "dB"));
 
     for (int r = 0; r < swell::kNumRegions; ++r)
     {
         const auto& ri = kRegions[(size_t) r];
-        const juce::String n (ri.name);
+        const juce::String n (ri.name);   // band names (Lows, Low Mids...) stay in English: the preset texts refer to them
         layout.add (makeFloat (ids::regionPref (r), n, Range (-10.0f, 10.0f, 0.01f), 0.0f, signedText));
-        layout.add (makeFloat (ids::regionFreq (r), n + " Freq", logRange (ri.minHz, ri.maxHz), ri.defHz, hzText, "Hz"));
-        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::regionOn (r), 1 }, n + " On", true));
+        layout.add (makeFloat (ids::regionFreq (r), n + swell::tr (" Freq", " fréq.", " frec."), logRange (ri.minHz, ri.maxHz), ri.defHz, hzText, "Hz"));
+        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::regionOn (r), 1 }, n + swell::tr (" On", " actif", " activo"), true));
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::regionSolo (r), 1 }, n + " Solo", false));
     }
 
-    layout.add (makeFloat (ids::rangeLo, "Range Low", logRange (20.0f, 2000.0f), 20.0f, hzText, "Hz"));
-    layout.add (makeFloat (ids::rangeHi, "Range High", logRange (1000.0f, 20000.0f), 20000.0f, hzText, "Hz"));
+    layout.add (makeFloat (ids::rangeLo, swell::tr ("Range Low", "Plage basse", "Rango bajo"), logRange (20.0f, 2000.0f), 20.0f, hzText, "Hz"));
+    layout.add (makeFloat (ids::rangeHi, swell::tr ("Range High", "Plage haute", "Rango alto"), logRange (1000.0f, 20000.0f), 20000.0f, hzText, "Hz"));
 
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::sidechain, 1 }, "Sidechain", false));
-    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { ids::listen, 1 }, "Listen",
-                                                              juce::StringArray { "Off", "Detector", "Delta" }, 0));
-    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { ids::stereo, 1 }, "Stereo Mode",
-                                                              juce::StringArray { "Linked", "Independent" }, 0));
-    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { ids::quality, 1 }, "Quality",
-                                                              juce::StringArray { "Low Latency", "Normal", "High" }, 1));
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { ids::listen, 1 }, swell::tr ("Listen", "Écoute", "Escucha"),
+                                                              listenLabels(), 0));
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { ids::stereo, 1 }, swell::tr ("Stereo Mode", "Mode stéréo", "Modo estéreo"),
+                                                              stereoLabels(), 0));
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { ids::quality, 1 }, swell::tr ("Quality", "Qualité", "Calidad"),
+                                                              qualityLabels(), 1));
     layout.add (makeFloat (ids::wetTrim, "Wet Trim", Range (-12.0f, 12.0f, 0.1f), 0.0f, dbText, "dB"));
     layout.add (makeFloat (ids::mix, "Mix", Range (0.0f, 100.0f, 0.1f), 100.0f,
                            [] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; }, "%"));
-    layout.add (makeFloat (ids::output, "Output", Range (-24.0f, 24.0f, 0.1f), 0.0f, dbText, "dB"));
+    layout.add (makeFloat (ids::output, swell::tr ("Output", "Sortie", "Salida"), Range (-24.0f, 24.0f, 0.1f), 0.0f, dbText, "dB"));
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::bypass, 1 }, "Bypass", false));
     return layout;
 }

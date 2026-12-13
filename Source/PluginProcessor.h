@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Licence/SwellLicence.h"
 #include "dsp/BalanceEngine.h"
+#include "SwellLang.h"
 
 namespace ids
 {
@@ -29,6 +30,11 @@ namespace ids
     inline juce::String regionOn (int r)    { return regionKeys[r] + "On"; }
     inline juce::String regionSolo (int r)  { return regionKeys[r] + "Solo"; }
 }
+
+// Displayed labels of the choice parameters (index order = stored value; only the text is translated).
+inline juce::StringArray listenLabels()  { return swell::tr ({ { "Off", "Off", "Off" }, { "Detector", "Détecteur", "Detector" }, { "Delta", "Delta", "Delta" } }); }
+inline juce::StringArray stereoLabels()  { return swell::tr ({ { "Linked", "Lié", "Enlazado" }, { "Independent", "Indépendant", "Independiente" } }); }
+inline juce::StringArray qualityLabels() { return swell::tr ({ { "Low Latency", "Faible latence", "Baja latencia" }, { "Normal", "Normal", "Normal" }, { "High", "Haute", "Alta" } }); }
 
 struct RegionInfo { const char* name; float minHz, maxHz, defHz; juce::uint32 colour; };
 inline constexpr std::array<RegionInfo, swell::kNumRegions> kRegions {{

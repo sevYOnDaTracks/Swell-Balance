@@ -53,7 +53,8 @@ private:
     SwellBalanceProcessor& proc;
     juce::TextEditor searchBox;
     juce::OwnedArray<TextPill> chips;
-    TextPill initButton { "Init" }, saveButton { "Save..." }, folderButton { "Folder" }, closeButton { "Close" };
+    TextPill initButton { "Init" }, saveButton { swell::tr ("Save...", "Enregistrer...", "Guardar...") },
+             folderButton { swell::tr ("Folder", "Dossier", "Carpeta") }, closeButton { swell::tr ("Close", "Fermer", "Cerrar") };
     juce::ListBox list;
     std::vector<Entry> entries;
     juce::String category;    // "" = all, "User" = user presets only

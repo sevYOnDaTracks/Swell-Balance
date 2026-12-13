@@ -64,7 +64,7 @@ private:
     ParamValueBox squashBox, calBox;
     ParamToggle scToggle;
     ParamSegmented listenSeg;
-    TextPill slotA { "A" }, slotB { "B" }, copyAB { "A > B" }, closeAdvanced { "Close" };
+    TextPill slotA { "A" }, slotB { "B" }, copyAB { "A > B" }, closeAdvanced { swell::tr ("Close", "Fermer", "Cerrar") };
     ParamSegmented qualitySeg, stereoSeg;
     ParamValueBox wetTrimBox, outputBox;
 
